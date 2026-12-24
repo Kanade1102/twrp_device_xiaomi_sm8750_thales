@@ -38,7 +38,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
@@ -78,7 +78,23 @@ jobs:
     - name: Maximize build space
       uses: easimon/maximize-build-space@master
       with:
-        swap-size-mb: 24576
+        root-reserve-mb: 4096
+        temp-reserve-mb: 20480
+        swap-size-mb: 64
+
+    - name: Setup direct NVMe swap (avoid loop-swap deadlock)
+      run: |
+        sudo swapoff -a
+        sudo fallocate -l 18G /mnt/swapfile
+        sudo chmod 600 /mnt/swapfile
+        sudo mkswap /mnt/swapfile
+        sudo swapon -p 10 /mnt/swapfile
+        if [ -w /sys/module/zswap/parameters/enabled ]; then
+          echo 1 | sudo tee /sys/module/zswap/parameters/enabled >/dev/null
+        fi
+        sudo swapon --show
+        free -h
+        df -h / /mnt .
 
     - name: Setup ccache
       uses: hendrikmuhs/ccache-action@v1.2
@@ -96,7 +112,7 @@ jobs:
     - name: Sync source
       run: |
         SECONDS=0
-        repo init -u ${{ github.event.inputs.TWRP_MANIFEST_URL }} -b ${{ github.event.inputs.TWRP_MANIFEST_BRANCH }} --depth=1 --partial-clone --clone-filter=blob:none -g default,-darwin,-mips,-notdefault
+        repo init -u ${{ github.event.inputs.TWRP_MANIFEST_URL }} -b ${{ github.event.inputs.TWRP_MANIFEST_BRANCH }} --depth=1 -g default,-darwin,-mips,-notdefault
         mkdir -p .repo/local_manifests
         cat <<'EOF' > .repo/local_manifests/trim.xml
         <?xml version="1.0" encoding="UTF-8"?>
