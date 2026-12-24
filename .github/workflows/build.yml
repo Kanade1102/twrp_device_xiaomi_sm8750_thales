@@ -68,7 +68,12 @@ jobs:
         echo "REPO_NAME=$(basename ${{ github.event.inputs.TWRP_MANIFEST_URL }})" >> "$GITHUB_ENV"
 
     - name: Cleanup
-      run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      run: |
+        sudo rm -rf /usr/share/dotnet &
+        sudo rm -rf /usr/local/lib/android &
+        sudo rm -rf /opt/ghc &
+        sudo rm -rf /opt/hostedtoolcache/CodeQL &
+        wait
 
     - name: Maximize build space
       uses: easimon/maximize-build-space@master
@@ -96,28 +101,28 @@ jobs:
         cat <<'EOF' > .repo/local_manifests/trim.xml
         <?xml version="1.0" encoding="UTF-8"?>
         <manifest>
-          <remove-project name="platform/prebuilts/android-emulator" />
-          <remove-project name="platform/prebuilts/qemu-kernel" />
-          <remove-project name="platform/prebuilts/ndk" />
-          <remove-project name="platform/prebuilts/vndk/v30" />
-          <remove-project name="platform/prebuilts/vndk/v31" />
-          <remove-project name="platform/prebuilts/vndk/v32" />
-          <remove-project name="platform/prebuilts/vndk/v33" />
-          <remove-project name="platform/prebuilts/vndk/v34" />
-          <remove-project name="platform/prebuilts/abi-dumps/ndk" />
-          <remove-project name="platform/prebuilts/abi-dumps/platform" />
-          <remove-project name="platform/prebuilts/abi-dumps/vndk" />
-          <remove-project name="platform/prebuilts/asuite" />
-          <remove-project name="platform/prebuilts/gradle-plugin" />
-          <remove-project name="platform/prebuilts/bundletool" />
-          <remove-project name="platform/prebuilts/cmdline-tools" />
-          <remove-project name="platform/tools/tradefederation" />
-          <remove-project name="platform/tools/tradefederation/contrib" />
-          <remove-project name="kernel/prebuilts/common-modules/trusty/6.6/arm64" />
-          <remove-project name="kernel/prebuilts/common-modules/trusty/6.12/arm64" />
-          <remove-project name="platform/sdk" />
-          <remove-project name="platform/packages/screensavers/Basic" />
-          <remove-project name="platform/packages/screensavers/PhotoTable" />
+          <remove-project name="platform/prebuilts/android-emulator" optional="true" />
+          <remove-project name="platform/prebuilts/qemu-kernel" optional="true" />
+          <remove-project name="platform/prebuilts/ndk" optional="true" />
+          <remove-project name="platform/prebuilts/vndk/v30" optional="true" />
+          <remove-project name="platform/prebuilts/vndk/v31" optional="true" />
+          <remove-project name="platform/prebuilts/vndk/v32" optional="true" />
+          <remove-project name="platform/prebuilts/vndk/v33" optional="true" />
+          <remove-project name="platform/prebuilts/vndk/v34" optional="true" />
+          <remove-project name="platform/prebuilts/abi-dumps/ndk" optional="true" />
+          <remove-project name="platform/prebuilts/abi-dumps/platform" optional="true" />
+          <remove-project name="platform/prebuilts/abi-dumps/vndk" optional="true" />
+          <remove-project name="platform/prebuilts/asuite" optional="true" />
+          <remove-project name="platform/prebuilts/gradle-plugin" optional="true" />
+          <remove-project name="platform/prebuilts/bundletool" optional="true" />
+          <remove-project name="platform/prebuilts/cmdline-tools" optional="true" />
+          <remove-project name="platform/tools/tradefederation" optional="true" />
+          <remove-project name="platform/tools/tradefederation/contrib" optional="true" />
+          <remove-project name="kernel/prebuilts/common-modules/trusty/6.6/arm64" optional="true" />
+          <remove-project name="kernel/prebuilts/common-modules/trusty/6.12/arm64" optional="true" />
+          <remove-project name="platform/sdk" optional="true" />
+          <remove-project name="platform/packages/screensavers/Basic" optional="true" />
+          <remove-project name="platform/packages/screensavers/PhotoTable" optional="true" />
         </manifest>
         EOF
         (while true; do echo "Syncing source..."; sleep 60; done) &
