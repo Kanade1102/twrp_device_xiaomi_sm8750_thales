@@ -143,7 +143,7 @@ jobs:
         (while true; do echo `date +%T` "Building TWRP..."; free -h; df -h / .; sleep 60; done) &
         TIP_PID=$!
         trap 'kill $TIP_PID 2>/dev/null || true' EXIT
-        m -j2 ${{ github.event.inputs.BUILD_PARTITION }}image
+        m -j$(nproc) ${{ github.event.inputs.BUILD_PARTITION }}image
         mv out/target/product/${{ github.event.inputs.DEVICE_NAME }}/${{ github.event.inputs.BUILD_PARTITION }}.img out/target/product/${{ github.event.inputs.DEVICE_NAME }}/TWRP-3.7.1-16-${{ github.event.inputs.DEVICE_NAME }}-${{ env.BUILD_DATE }}.img
 
     - name: Upload test recovery
