@@ -72,6 +72,8 @@ jobs:
 
     - name: Maximize build space
       uses: easimon/maximize-build-space@master
+      with:
+        swap-size-mb: 8192
 
     - name: Setup ccache
       uses: hendrikmuhs/ccache-action@v1.2
@@ -138,10 +140,10 @@ jobs:
         export CCACHE_MAXSIZE=5G
         export USE_CCACHE=1
         lunch twrp_${{ env.LUNCH_TARGET }}
-        (while true; do echo `date +%T` "Building TWRP..."; free -h; sleep 10; done) &
+        (while true; do echo `date +%T` "Building TWRP..."; free -h; df -h / .; sleep 60; done) &
         TIP_PID=$!
         trap 'kill $TIP_PID 2>/dev/null || true' EXIT
-        m ${{ github.event.inputs.BUILD_PARTITION }}image
+        m -j2 ${{ github.event.inputs.BUILD_PARTITION }}image
         mv out/target/product/${{ github.event.inputs.DEVICE_NAME }}/${{ github.event.inputs.BUILD_PARTITION }}.img out/target/product/${{ github.event.inputs.DEVICE_NAME }}/TWRP-3.7.1-16-${{ github.event.inputs.DEVICE_NAME }}-${{ env.BUILD_DATE }}.img
 
     - name: Upload test recovery
