@@ -87,11 +87,23 @@ jobs:
 
     - name: Sync source
       run: |
+        SECONDS=0
         repo init -u ${{ github.event.inputs.TWRP_MANIFEST_URL }} -b ${{ github.event.inputs.TWRP_MANIFEST_BRANCH }} --depth=1
         (while true; do echo "Syncing source..."; sleep 60; done) &
         TIP_PID=$!
         trap 'kill $TIP_PID 2>/dev/null || true' EXIT
-        repo sync
+        repo sync -c -j8 --no-tags --optimized-fetch
+        SYNC_SECS=$SECONDS
+        echo "Sync source elapsed: ${SYNC_SECS}s"
+        {
+          echo "### Sync source"
+          echo "- Elapsed: ${SYNC_SECS}s"
+          if [ "$SYNC_SECS" -lt 600 ]; then
+            echo "- Target (<600s): PASS"
+          else
+            echo "- Target (<600s): MISS"
+          fi
+        } >> "$GITHUB_STEP_SUMMARY"
 
     - name: Setup device
       run: |
