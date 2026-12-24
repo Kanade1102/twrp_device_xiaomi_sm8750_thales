@@ -135,6 +135,10 @@ jobs:
       run: |
         source build/envsetup.sh
         export ALLOW_MISSING_DEPENDENCIES=true
+        mkdir -p "$PWD/.tmp"
+        export TMPDIR="$PWD/.tmp"
+        export GOMEMLIMIT=10GiB
+        export GOGC=50
         export CCACHE_DIR=.ccache
         export CCACHE_EXEC=$(command -v ccache)
         export CCACHE_MAXSIZE=5G
