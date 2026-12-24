@@ -14,7 +14,7 @@ on:
       DEVICE_TREE_URL:
         description: "Device tree url"
         required: true
-        default: "https://github.com/YuKongA/twrp_device_xiaomi_sm8750_thales"
+        default: "https://github.com/Kanade1102/twrp_device_xiaomi_sm8750_thales"
       DEVICE_TREE_BRANCH:
         description: "Device tree branch"
         required: true
@@ -40,7 +40,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
     - name: Show build info
       run: |
@@ -100,8 +100,8 @@ jobs:
         repo init -u ${{ github.event.inputs.TWRP_MANIFEST_URL }} -b ${{ github.event.inputs.TWRP_MANIFEST_BRANCH }} --depth=1
         (while true; do echo "Syncing source..."; sleep 60; done) &
         TIP_PID=$!
+        trap 'kill $TIP_PID 2>/dev/null || true' EXIT
         repo sync
-        kill $TIP_PID && exit 0
 
     - name: Setup device
       run: |
@@ -121,28 +121,33 @@ jobs:
         cat INFO.txt
       working-directory: device/${{ github.event.inputs.DEVICE_PATH }}
 
+    - name: Check firmware_load definitions (read only)
+      run: |
+        if ! grep -rnw firmware_load system/sepolicy; then
+          echo '::warning::No firmware_load match in system/sepolicy; check kernel 6.18 compatibility'
+        fi
+
     - name: Build TWRP
       run: |
         source build/envsetup.sh
         export ALLOW_MISSING_DEPENDENCIES=true
         export CCACHE_DIR=.ccache
-        export CCACHE_EXEC=$(command -v ccache)        
+        export CCACHE_EXEC=$(command -v ccache)
         export CCACHE_MAXSIZE=5G
         export USE_CCACHE=1
         lunch twrp_${{ env.LUNCH_TARGET }}
         (while true; do echo `date +%T` "Building TWRP..."; free -h; sleep 10; done) &
         TIP_PID=$!
+        trap 'kill $TIP_PID 2>/dev/null || true' EXIT
         m ${{ github.event.inputs.BUILD_PARTITION }}image
         mv out/target/product/${{ github.event.inputs.DEVICE_NAME }}/${{ github.event.inputs.BUILD_PARTITION }}.img out/target/product/${{ github.event.inputs.DEVICE_NAME }}/TWRP-3.7.1-16-${{ github.event.inputs.DEVICE_NAME }}-${{ env.BUILD_DATE }}.img
-        kill $TIP_PID && exit 0        
 
-    - name: Upload to Release
-      uses: softprops/action-gh-release@v2
+    - name: Upload test recovery
+      uses: actions/upload-artifact@v4
       with:
-        files: | 
-          out/target/product/${{ github.event.inputs.DEVICE_NAME }}/TWRP-3.7.1-16-${{ github.event.inputs.DEVICE_NAME }}-${{ env.BUILD_DATE }}.img
-        name: TWRP-3.7.1-16-${{ github.event.inputs.DEVICE_NAME }}-${{ env.BUILD_DATE }}-${{ github.run_id }}
-        tag_name: ${{ env.BUILD_DATE }}-${{ github.run_id }}
-        body_path: device/${{ github.event.inputs.DEVICE_PATH }}/INFO.txt
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        name: twrp-dada-618-${{ github.sha }}
+        retention-days: 5
+        if-no-files-found: error
+        path: |
+          out/target/product/${{ github.event.inputs.DEVICE_NAME }}/TWRP-3.7.1-16-*.img
+          device/${{ github.event.inputs.DEVICE_PATH }}/INFO.txt

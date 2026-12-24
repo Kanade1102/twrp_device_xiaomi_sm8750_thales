@@ -28,6 +28,9 @@
 import /init.recovery.wifi.rc
 
 on init
+    # Dada 6.18 direct firmware lookup runs before variant-script finishes.
+    mkdir /lib/firmware 0755 root root
+    symlink /odm/variant/dada/odm/firmware/synaptics_spi_dada_00.img /lib/firmware/synaptics_spi_dada_00.img
     start vendor.boot-qti
     setprop prepdecrypt.setpatch true
 
@@ -38,6 +41,10 @@ on early-fs
 on fs
     wait /dev/block/platform/soc/${ro.boot.bootdevice}
     symlink /dev/block/platform/soc/${ro.boot.bootdevice} /dev/block/bootdevice
+    # Keep modem firmware accessible for deferred IPA/WLAN probes.
+    mkdir /firmware 0755 root root
+    wait /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} 5
+    mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware ro shortname=lower
     write /proc/sys/kernel/firmware_config/force_sysfs_fallback 1
     chmod 0660 /dev/qseecom
     chown system drmrpc /dev/qseecom
@@ -51,6 +58,9 @@ on fs
     mkdir /tmp/persist 0775 shell system
     mount none /tmp/persist /mnt/vendor/persist bind rec
     install_keyring
+
+on property:ro.boot.hardware.sku=dada && property:twrp.variant.files_copied=1
+    write /sys/module/firmware_class/parameters/path /firmware/image
 
 on post-fs
     start odm.variant-script
@@ -66,6 +76,8 @@ on property:vendor.sys.listeners.registered=true
 # variant-script has copied this SKU's files into /odm.
 on property:twrp.variant.files_copied=1
     start odm.vibratorfeature-service
+    # Wait for the Synaptics platform probe, not just the Xiaomi misc node.
+    wait /sys/bus/platform/drivers/synaptics_tcm/synaptics_tcm.0 3
     start odm.touch_report
     start odm.weaver-service
 
@@ -76,8 +88,7 @@ on property:twrp.modules.loaded=true
     # Keep the modem image mounted: qca_cld3_peach_v2 loads WLAN firmware
     # from /vendor/firmware_mnt/image after the driver is inserted.
     mkdir /vendor/firmware_mnt 0755 root shell
-    mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /vendor/firmware_mnt ro,shortname=lower,uid=1000,gid=1000,dmask=227,fmask=337
-    mount none /vendor/firmware_mnt /firmware bind
+    mount none /firmware /vendor/firmware_mnt bind
     # Load ADSP firmware for PMIC
     wait /sys/kernel/boot_adsp/boot
     write /sys/kernel/boot_adsp/boot 1
