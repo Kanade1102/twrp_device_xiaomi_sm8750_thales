@@ -79,7 +79,7 @@ jobs:
       run: |
         sudo swapoff -a
         sudo rm -f /swapfile
-        sudo fallocate -l 20G /swapfile
+        sudo fallocate -l 16G /swapfile
         sudo chmod 600 /swapfile
         sudo mkswap /swapfile
         sudo swapon /swapfile
@@ -126,8 +126,6 @@ jobs:
           <remove-project name="platform/prebuilts/gradle-plugin" optional="true" />
           <remove-project name="platform/prebuilts/bundletool" optional="true" />
           <remove-project name="platform/prebuilts/cmdline-tools" optional="true" />
-          <remove-project name="platform/tools/tradefederation" optional="true" />
-          <remove-project name="platform/tools/tradefederation/contrib" optional="true" />
           <remove-project name="kernel/prebuilts/common-modules/trusty/6.6/arm64" optional="true" />
           <remove-project name="kernel/prebuilts/common-modules/trusty/6.12/arm64" optional="true" />
           <remove-project name="platform/sdk" optional="true" />
